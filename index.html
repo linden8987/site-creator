@@ -209,10 +209,20 @@
         const siteList = document.getElementById('site-list');
         const refreshBtn = document.getElementById('refresh-gallery');
 
-        // Updated for the 'site-creator' repository
         const REPO_OWNER = "linden8987";
         const REPO_NAME = "site-creator"; 
         const BASE_URL = "https://linden8987.github.io/site-creator";
+
+        // Load saved token on startup
+        const savedToken = localStorage.getItem('gh-site-creator-token');
+        if (savedToken) {
+            tokenInput.value = savedToken;
+        }
+
+        // Save token whenever it changes
+        tokenInput.addEventListener('input', () => {
+            localStorage.setItem('gh-site-creator-token', tokenInput.value.trim());
+        });
 
         function updatePreview() {
             const content = `<!DOCTYPE html><html><head><style>${cssInput.value}</style></head><body>${htmlInput.value}<script>${jsInput.value}<\/script></body></html>`;
@@ -231,7 +241,6 @@
                 const files = await res.json();
                 siteList.innerHTML = "";
                 
-                // Filter out the tool itself (index.html)
                 const htmlFiles = files.filter(file => file.name.endsWith('.html') && file.name !== 'index.html');
 
                 htmlFiles.forEach(file => {
