@@ -17,7 +17,6 @@
             overflow: hidden;
         }
 
-        /* Header / Toolbar */
         .header {
             padding: 12px 20px;
             background: #2d2d2d;
@@ -58,14 +57,12 @@
         button:hover { background: #2c974b; }
         #refresh-gallery { background: #444; }
 
-        /* Main Layout */
         .main-content {
             display: flex;
             flex: 1;
             overflow: hidden;
         }
 
-        /* Sidebar Gallery */
         .gallery-sidebar {
             width: 240px;
             background: #252526;
@@ -105,7 +102,6 @@
 
         .site-item:hover { background: #37373d; color: #58a6ff; }
 
-        /* Editor Section */
         .editor-container {
             width: 35%;
             display: flex;
@@ -135,13 +131,12 @@
             color: #d4d4d4;
             border: 1px solid #2d2d2d;
             padding: 10px;
-            font-family: 'SFMono-Regular', monospace;
+            font-family: monospace;
             font-size: 12px;
             resize: none;
             outline: none;
         }
 
-        /* Preview Area */
         .preview-area {
             flex: 1;
             background: white;
@@ -173,41 +168,29 @@
     <div class="header">
         <div class="header-left">
             <h2 style="font-size: 18px; color: #58a6ff;">Site Creator</h2>
-            <input type="text" id="site-title" placeholder="Site Name (e.g. My Portfolio)">
+            <input type="text" id="site-title" placeholder="New Site Title">
         </div>
         <div class="header-right">
-            <input type="password" id="gh-token" placeholder="GitHub PAT">
-            <button id="publish-btn">Publish to Site-Creator</button>
+            <input type="password" id="gh-token" placeholder="GitHub Token">
+            <button id="publish-btn">Publish to Repo</button>
         </div>
     </div>
 
     <div class="main-content">
-        <!-- Explorer / Gallery -->
         <div class="gallery-sidebar">
             <div class="gallery-header">
-                Community Sites
+                Gallery
                 <button id="refresh-gallery">↻</button>
             </div>
             <div id="site-list"></div>
         </div>
 
-        <!-- Editor -->
         <div class="editor-container">
-            <div class="editor-box">
-                <label>HTML</label>
-                <textarea id="html-code" spellcheck="false"></textarea>
-            </div>
-            <div class="editor-box">
-                <label>CSS</label>
-                <textarea id="css-code" spellcheck="false"></textarea>
-            </div>
-            <div class="editor-box">
-                <label>JS</label>
-                <textarea id="js-code" spellcheck="false"></textarea>
-            </div>
+            <div class="editor-box"><label>HTML</label><textarea id="html-code" spellcheck="false"></textarea></div>
+            <div class="editor-box"><label>CSS</label><textarea id="css-code" spellcheck="false"></textarea></div>
+            <div class="editor-box"><label>JS</label><textarea id="js-code" spellcheck="false"></textarea></div>
         </div>
 
-        <!-- Preview -->
         <div class="preview-area">
             <iframe id="output"></iframe>
             <div id="status-bar">Ready</div>
@@ -226,22 +209,13 @@
         const siteList = document.getElementById('site-list');
         const refreshBtn = document.getElementById('refresh-gallery');
 
+        // Updated for the 'site-creator' repository
         const REPO_OWNER = "linden8987";
-        const REPO_NAME = "linden8987.github.io";
-        const BASE_URL = "https://linden8987.github.io";
+        const REPO_NAME = "site-creator"; 
+        const BASE_URL = "https://linden8987.github.io/site-creator";
 
-        // 1. Live Preview Logic
         function updatePreview() {
-            const content = `
-                <!DOCTYPE html>
-                <html>
-                    <head><style>${cssInput.value}</style></head>
-                    <body>
-                        ${htmlInput.value}
-                        <script>${jsInput.value}<\/script>
-                    </body>
-                </html>
-            `;
+            const content = `<!DOCTYPE html><html><head><style>${cssInput.value}</style></head><body>${htmlInput.value}<script>${jsInput.value}<\/script></body></html>`;
             const doc = iframe.contentWindow.document;
             doc.open();
             doc.write(content);
@@ -250,107 +224,71 @@
 
         [htmlInput, cssInput, jsInput].forEach(el => el.addEventListener('input', updatePreview));
 
-        // 2. Fetch published sites
         async function loadCommunitySites() {
-            siteList.innerHTML = '<div style="padding:15px; font-size:12px; color:#666;">Scanning repo...</div>';
+            siteList.innerHTML = '<div style="padding:15px; font-size:12px; color:#666;">Loading...</div>';
             try {
                 const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/`);
                 const files = await res.json();
-                
                 siteList.innerHTML = "";
-                // Filter out the creator itself and core system files
-                const htmlFiles = files.filter(file => 
-                    file.name.endsWith('.html') && 
-                    file.name !== 'index.html' && 
-                    file.name !== 'site-creator.html'
-                );
-
-                if (htmlFiles.length === 0) {
-                    siteList.innerHTML = '<div style="padding:15px; font-size:12px; color:#666;">No sites published yet.</div>';
-                    return;
-                }
+                
+                // Filter out the tool itself (index.html)
+                const htmlFiles = files.filter(file => file.name.endsWith('.html') && file.name !== 'index.html');
 
                 htmlFiles.forEach(file => {
                     const item = document.createElement('a');
                     item.className = 'site-item';
                     item.href = `${BASE_URL}/${file.name}`;
                     item.target = "output";
-                    const displayName = file.name.replace('.html', '').replace(/-/g, ' ');
-                    item.innerText = displayName;
+                    item.innerText = file.name.replace('.html', '').replace(/-/g, ' ');
                     siteList.appendChild(item);
                 });
             } catch (err) {
-                siteList.innerHTML = '<div style="padding:15px; font-size:12px; color:red;">Connection error.</div>';
+                siteList.innerHTML = '<div style="padding:15px; font-size:12px; color:red;">Failed to load gallery.</div>';
             }
         }
 
         refreshBtn.addEventListener('click', loadCommunitySites);
 
-        // 3. Publish Logic
         publishBtn.addEventListener('click', async () => {
             const title = siteTitleInput.value.trim();
             const token = tokenInput.value.trim();
-            
-            if (!title || !token) {
-                alert("Enter a Site Name and your GitHub Token to publish.");
-                return;
-            }
+            if (!title || !token) return alert("Title and Token required.");
 
             const slug = title.toLowerCase().replace(/\s+/g, '-');
             const fileName = `${slug}.html`;
-            
-            const fullContent = `<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>${title}</title>
-    <style>${cssInput.value}</style>
-</head>
-<body>
-    ${htmlInput.value}
-    <script>${jsInput.value}<\/script>
-</body>
-</html>`;
+            const fullContent = `<!DOCTYPE html><html><head><title>${title}</title><style>${cssInput.value}</style></head><body>${htmlInput.value}<script>${jsInput.value}<\/script></body></html>`;
 
-            statusMsg.innerText = "Pushing to GitHub...";
+            statusMsg.innerText = "Publishing...";
 
             try {
                 let sha = "";
                 const getUrl = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${fileName}`;
                 const checkRes = await fetch(getUrl, { headers: { "Authorization": `token ${token}` } });
-
-                if (checkRes.ok) {
-                    const data = await checkRes.json();
-                    sha = data.sha;
-                }
+                if (checkRes.ok) { sha = (await checkRes.json()).sha; }
 
                 const putRes = await fetch(getUrl, {
                     method: "PUT",
                     headers: { "Authorization": `token ${token}`, "Content-Type": "application/json" },
                     body: JSON.stringify({
-                        message: `Site Creator: Published ${slug}`,
+                        message: `Add site: ${slug}`,
                         content: btoa(unescape(encodeURIComponent(fullContent))),
                         sha: sha || undefined
                     })
                 });
 
                 if (putRes.ok) {
-                    statusMsg.innerText = "Published Successfully!";
-                    loadCommunitySites(); 
+                    statusMsg.innerText = "Published!";
+                    loadCommunitySites();
                 } else {
-                    const errorData = await putRes.json();
-                    throw new Error(errorData.message);
+                    throw new Error("GitHub error.");
                 }
             } catch (err) {
                 statusMsg.innerText = "Error: " + err.message;
             }
         });
 
-        // Default setup
-        htmlInput.value = "<h1>New Project</h1>\n<p>Start building your site here.</p>";
-        cssInput.value = "body {\n  background: #ffffff;\n  color: #222;\n  font-family: system-ui, sans-serif;\n  text-align: center;\n  padding-top: 60px;\n}";
-        jsInput.value = "// Your code here";
-        
+        htmlInput.value = "<h1>Hello!</h1>";
+        cssInput.value = "body { font-family: sans-serif; text-align: center; }";
         updatePreview();
         loadCommunitySites();
     </script>
